@@ -104,6 +104,12 @@ export default function PanelUsuarioPage() {
           </div>
 
           <div className="d-flex flex-wrap gap-2">
+            {usuario?.rol === 'admin' && (
+              <Link to="/admin" className="btn btn-marca btn-sm">
+                <i className="bi bi-shield-lock-fill me-1"></i>
+                Panel Admin
+              </Link>
+            )}
             <Link to="/favoritos" className="btn btn-outline-secondary btn-sm">
               <i className="bi bi-heart-fill text-danger me-1"></i>
               Mis Favoritos ({favoritoIds.length})

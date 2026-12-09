@@ -80,6 +80,16 @@ export default function Navbar() {
 
               {estaAutenticado ? (
                 <>
+                  {usuario?.rol === 'admin' && (
+                    <Link
+                      to="/admin"
+                      onClick={cerrarMenu}
+                      className="btn btn-sm btn-marca d-inline-flex align-items-center gap-1"
+                    >
+                      <i className="bi bi-shield-lock-fill"></i>
+                      <span>Panel Admin</span>
+                    </Link>
+                  )}
                   <Link
                     to="/mi-cuenta"
                     onClick={cerrarMenu}

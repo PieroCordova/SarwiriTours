@@ -115,8 +115,51 @@ const crearResenaGuia = async (req, res, next) => {
   }
 };
 
+// GET /api/resenas - Lista todas las reseñas del sistema (solo admin)
+const listarTodasResenas = async (req, res, next) => {
+  try {
+    const { rows } = await db.query(
+      `SELECT r.id, r.tour_id, r.guia_id, r.usuario_id, r.autor_nombre,
+              r.calificacion, r.comentario, r.creado_en,
+              t.nombre AS tour_nombre,
+              g.nombre AS guia_nombre
+       FROM resenas r
+       LEFT JOIN tours t ON r.tour_id = t.id
+       LEFT JOIN guias g ON r.guia_id = g.id
+       ORDER BY r.creado_en DESC, r.id DESC`
+    );
+
+    return res.status(200).json(rows);
+  } catch (error) {
+    next(error);
+  }
+};
+
+// DELETE /api/resenas/:id - Elimina cualquier reseña (solo admin)
+const eliminarResena = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+
+    const { rows: existentes } = await db.query('SELECT id FROM resenas WHERE id = $1', [id]);
+    if (existentes.length === 0) {
+      return res.status(404).json({ error: 'Reseña no encontrada' });
+    }
+
+    await db.query('DELETE FROM resenas WHERE id = $1', [id]);
+
+    return res.status(200).json({
+      mensaje: 'Reseña eliminada correctamente',
+      id: Number(id)
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   listarResenasTour,
   crearResenaTour,
-  crearResenaGuia
+  crearResenaGuia,
+  listarTodasResenas,
+  eliminarResena
 };

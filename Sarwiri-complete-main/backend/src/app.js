@@ -50,6 +50,8 @@ app.use('/api/tours', require('./routes/tours'));
 app.use('/api/reservas', require('./routes/reservas'));
 app.use('/api/guias', require('./routes/guias'));
 app.use('/api/favoritos', require('./routes/favoritos'));
+app.use('/api/resenas', require('./routes/resenas'));
+app.use('/api/usuarios', require('./routes/usuarios'));
 
 // Manejo de rutas API no encontradas
 app.use('/api/*', (req, res) => res.status(404).json({ error: 'Ruta no encontrada' }));

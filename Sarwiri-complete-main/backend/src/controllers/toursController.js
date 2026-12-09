@@ -301,12 +301,27 @@ const eliminarTour = async (req, res, next) => {
       return res.status(404).json({ error: 'Tour no encontrado' });
     }
 
+    const { rows: reservasAsociadas } = await db.query(
+      'SELECT COUNT(*)::int AS total FROM reservas WHERE tour_id = $1',
+      [id]
+    );
+    if (reservasAsociadas[0].total > 0) {
+      return res.status(409).json({
+        error: 'No se puede eliminar el tour porque tiene reservas asociadas'
+      });
+    }
+
     await db.query('DELETE FROM tours WHERE id = $1', [id]);
 
     return res.status(200).json({
       mensaje: 'Tour eliminado correctamente'
     });
   } catch (error) {
+    if (error.code === '23503') {
+      return res.status(409).json({
+        error: 'No se puede eliminar el tour porque tiene reservas u otros registros asociados'
+      });
+    }
     next(error);
   }
 };

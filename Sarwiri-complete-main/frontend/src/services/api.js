@@ -382,3 +382,91 @@ export async function eliminarFavoritoApi(tourId, token) {
     headers: obtenerHeaders(token)
   });
 }
+
+// ---------- Administración (solo rol admin) ----------
+export async function listarTodasReservasApi(token) {
+  return fetchJson(`${API_BASE}/reservas`, {
+    headers: obtenerHeaders(token)
+  });
+}
+
+export async function actualizarEstadoReservaApi(id, estado, token) {
+  return fetchJson(`${API_BASE}/reservas/${id}/estado`, {
+    method: 'PATCH',
+    headers: obtenerHeaders(token),
+    body: JSON.stringify({ estado })
+  });
+}
+
+export async function crearTourApi(payload, token) {
+  return fetchJson(`${API_BASE}/tours`, {
+    method: 'POST',
+    headers: obtenerHeaders(token),
+    body: JSON.stringify(payload)
+  });
+}
+
+export async function actualizarTourApi(id, payload, token) {
+  return fetchJson(`${API_BASE}/tours/${id}`, {
+    method: 'PUT',
+    headers: obtenerHeaders(token),
+    body: JSON.stringify(payload)
+  });
+}
+
+export async function eliminarTourApi(id, token) {
+  return fetchJson(`${API_BASE}/tours/${id}`, {
+    method: 'DELETE',
+    headers: obtenerHeaders(token)
+  });
+}
+
+export async function crearGuiaApi(payload, token) {
+  return fetchJson(`${API_BASE}/guias`, {
+    method: 'POST',
+    headers: obtenerHeaders(token),
+    body: JSON.stringify(payload)
+  });
+}
+
+export async function actualizarGuiaApi(id, payload, token) {
+  return fetchJson(`${API_BASE}/guias/${id}`, {
+    method: 'PUT',
+    headers: obtenerHeaders(token),
+    body: JSON.stringify(payload)
+  });
+}
+
+export async function eliminarGuiaApi(id, token) {
+  return fetchJson(`${API_BASE}/guias/${id}`, {
+    method: 'DELETE',
+    headers: obtenerHeaders(token)
+  });
+}
+
+export async function listarTodasResenasAdminApi(token) {
+  return fetchJson(`${API_BASE}/resenas`, {
+    headers: obtenerHeaders(token)
+  });
+}
+
+export async function eliminarResenaApi(id, token) {
+  return fetchJson(`${API_BASE}/resenas/${id}`, {
+    method: 'DELETE',
+    headers: obtenerHeaders(token)
+  });
+}
+
+export async function listarUsuariosAdminApi(token) {
+  return fetchJson(`${API_BASE}/usuarios`, {
+    headers: obtenerHeaders(token)
+  });
+}
+
+export async function actualizarRolUsuarioApi(id, rol, token) {
+  return fetchJson(`${API_BASE}/usuarios/${id}/rol`, {
+    method: 'PATCH',
+    headers: obtenerHeaders(token),
+    body: JSON.stringify({ rol })
+  });
+}
