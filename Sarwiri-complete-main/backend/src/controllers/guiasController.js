@@ -22,7 +22,7 @@ function formatearGuia(row, toursAsociados = [], resenas = []) {
 // GET /api/guias - Lista los guías turísticos con su calificación y tours asociados
 const listarGuias = async (req, res, next) => {
   try {
-    const [guiasRows] = await db.query(
+    const { rows: guiasRows } = await db.query(
       `SELECT g.*,
               COALESCE(ROUND(AVG(r.calificacion), 1), 5.0) AS calificacion_promedio,
               COUNT(r.id) AS total_resenas
@@ -32,7 +32,7 @@ const listarGuias = async (req, res, next) => {
        ORDER BY g.id ASC`
     );
 
-    const [toursRows] = await db.query('SELECT * FROM tours ORDER BY id ASC');
+    const { rows: toursRows } = await db.query('SELECT * FROM tours ORDER BY id ASC');
     const toursFormateados = toursRows.map(formatearTour);
 
     const guias = guiasRows.map((g) => {
@@ -51,13 +51,13 @@ const obtenerGuiaPorId = async (req, res, next) => {
   try {
     const { id } = req.params;
 
-    const [guiasRows] = await db.query(
+    const { rows: guiasRows } = await db.query(
       `SELECT g.*,
               COALESCE(ROUND(AVG(r.calificacion), 1), 5.0) AS calificacion_promedio,
               COUNT(r.id) AS total_resenas
        FROM guias g
        LEFT JOIN resenas r ON r.guia_id = g.id
-       WHERE g.id = ?
+       WHERE g.id = $1
        GROUP BY g.id`,
       [id]
     );
@@ -66,13 +66,13 @@ const obtenerGuiaPorId = async (req, res, next) => {
       return res.status(404).json({ error: 'Guía turístico no encontrado' });
     }
 
-    const [toursRows] = await db.query('SELECT * FROM tours WHERE guia_id = ? ORDER BY id ASC', [id]);
-    const [resenas] = await db.query(
+    const { rows: toursRows } = await db.query('SELECT * FROM tours WHERE guia_id = $1 ORDER BY id ASC', [id]);
+    const { rows: resenas } = await db.query(
       `SELECT r.id, r.tour_id, r.guia_id, r.autor_nombre, r.calificacion, r.comentario, r.creado_en,
               t.nombre AS tour_nombre
        FROM resenas r
        LEFT JOIN tours t ON r.tour_id = t.id
-       WHERE r.guia_id = ?
+       WHERE r.guia_id = $1
        ORDER BY r.creado_en DESC`,
       [id]
     );

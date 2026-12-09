@@ -52,7 +52,7 @@ const crearReserva = async (req, res, next) => {
       });
     }
 
-    const [tours] = await db.query('SELECT * FROM tours WHERE id = ?', [idTour]);
+    const { rows: tours } = await db.query('SELECT * FROM tours WHERE id = $1', [idTour]);
     if (tours.length === 0) {
       return res.status(404).json({ error: 'Tour no encontrado' });
     }
@@ -65,8 +65,8 @@ const crearReserva = async (req, res, next) => {
       });
     }
 
-    const [resultadoReservas] = await db.query(
-      "SELECT COALESCE(SUM(personas), 0) AS total_reservadas FROM reservas WHERE tour_id = ? AND fecha = ? AND estado != 'cancelada'",
+    const { rows: resultadoReservas } = await db.query(
+      "SELECT COALESCE(SUM(personas), 0) AS total_reservadas FROM reservas WHERE tour_id = $1 AND fecha = $2 AND estado != 'cancelada'",
       [idTour, fecha]
     );
 
@@ -84,15 +84,15 @@ const crearReserva = async (req, res, next) => {
 
     const total = tour.precio * numPersonas;
 
-    const [resultado] = await db.query(
+    const { rows: resultado } = await db.query(
       `INSERT INTO reservas 
        (usuario_id, tour_id, fecha, horario, personas, total, nombre_contacto, correo_contacto, telefono_contacto, estado) 
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pendiente')`,
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'pendiente') RETURNING id`,
       [usuarioId, idTour, fecha, horarioFinal, numPersonas, total, nombreFinal, correoFinal, telefonoFinal]
     );
 
     return res.status(201).json({
-      id: resultado.insertId,
+      id: resultado[0].id,
       estado: 'pendiente',
       tour: tour.nombre,
       tour_id: tour.id,
@@ -111,14 +111,14 @@ const obtenerMisReservas = async (req, res, next) => {
   try {
     const usuarioId = req.usuario.id;
 
-    const [reservas] = await db.query(
+    const { rows: reservas } = await db.query(
       `SELECT r.id, r.fecha, r.horario, r.personas, r.total, r.estado, r.creado_en,
               r.nombre_contacto, r.correo_contacto, r.telefono_contacto,
               t.id AS tour_id, t.nombre AS tour, t.categoria, t.precio AS precio_unitario,
               t.imagen AS imagen_tour, t.duracion, t.ubicacion
        FROM reservas r
        JOIN tours t ON r.tour_id = t.id
-       WHERE r.usuario_id = ?
+       WHERE r.usuario_id = $1
        ORDER BY r.fecha DESC, r.creado_en DESC`,
       [usuarioId]
     );
@@ -135,8 +135,8 @@ const cancelarMiReserva = async (req, res, next) => {
     const { id } = req.params;
     const usuarioId = req.usuario.id;
 
-    const [reservasExistentes] = await db.query(
-      'SELECT * FROM reservas WHERE id = ? AND usuario_id = ?',
+    const { rows: reservasExistentes } = await db.query(
+      'SELECT * FROM reservas WHERE id = $1 AND usuario_id = $2',
       [id, usuarioId]
     );
 
@@ -149,7 +149,7 @@ const cancelarMiReserva = async (req, res, next) => {
       return res.status(400).json({ error: 'La reserva ya se encuentra cancelada' });
     }
 
-    await db.query("UPDATE reservas SET estado = 'cancelada' WHERE id = ?", [id]);
+    await db.query("UPDATE reservas SET estado = 'cancelada' WHERE id = $1", [id]);
 
     return res.status(200).json({
       mensaje: 'Reserva cancelada correctamente',
@@ -164,7 +164,7 @@ const cancelarMiReserva = async (req, res, next) => {
 // GET /api/reservas - Lista todas las reservas (solo admin)
 const listarTodasReservas = async (req, res, next) => {
   try {
-    const [reservas] = await db.query(
+    const { rows: reservas } = await db.query(
       `SELECT r.id, r.fecha, r.horario, r.personas, r.total, r.estado, r.creado_en,
               r.nombre_contacto, r.correo_contacto, r.telefono_contacto,
               t.id AS tour_id, t.nombre AS tour,
@@ -196,12 +196,12 @@ const actualizarEstadoReserva = async (req, res, next) => {
 
     const estadoFinal = estado.toLowerCase();
 
-    const [reservasExistentes] = await db.query('SELECT * FROM reservas WHERE id = ?', [id]);
+    const { rows: reservasExistentes } = await db.query('SELECT * FROM reservas WHERE id = $1', [id]);
     if (reservasExistentes.length === 0) {
       return res.status(404).json({ error: 'Reserva no encontrada' });
     }
 
-    await db.query('UPDATE reservas SET estado = ? WHERE id = ?', [estadoFinal, id]);
+    await db.query('UPDATE reservas SET estado = $1 WHERE id = $2', [estadoFinal, id]);
 
     return res.status(200).json({
       mensaje: 'Estado de reserva actualizado con éxito',

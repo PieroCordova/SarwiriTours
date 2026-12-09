@@ -2,7 +2,8 @@
 import { GUIAS_RESPALDO, RESENAS_INICIALES, TOURS_RESPALDO } from '../data/datosRespaldo';
 import { normalizarTexto } from '../utils/formato';
 
-const API_BASE = `${import.meta.env.VITE_API_URL || ''}/api`;
+const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:3000').replace(/\/+$/, '');
+const API_BASE = `${API_URL}/api`;
 const STORAGE_RESENAS = 'sarwiri_resenas_locales';
 const STORAGE_RESERVAS = 'sarwiri_reservas_locales';
 

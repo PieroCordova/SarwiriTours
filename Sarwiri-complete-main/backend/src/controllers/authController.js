@@ -26,8 +26,8 @@ const registro = async (req, res, next) => {
     }
 
     // Verificar si el correo ya existe
-    const [usuariosExistentes] = await db.query(
-      'SELECT id FROM usuarios WHERE correo = ?',
+    const { rows: usuariosExistentes } = await db.query(
+      'SELECT id FROM usuarios WHERE correo = $1',
       [correoLimpio]
     );
 
@@ -40,8 +40,8 @@ const registro = async (req, res, next) => {
     const contrasenaHash = await bcrypt.hash(contrasena, saltRounds);
 
     // Insertar nuevo usuario con rol por defecto 'visitante'
-    const [resultado] = await db.query(
-      'INSERT INTO usuarios (nombre, correo, contrasena, rol) VALUES (?, ?, ?, ?)',
+    const { rows: resultado } = await db.query(
+      'INSERT INTO usuarios (nombre, correo, contrasena, rol) VALUES ($1, $2, $3, $4) RETURNING id',
       [nombre.trim(), correoLimpio, contrasenaHash, 'visitante']
     );
 
@@ -49,7 +49,7 @@ const registro = async (req, res, next) => {
     return res.status(201).json({
       mensaje: 'Usuario registrado con éxito',
       usuario: {
-        id: resultado.insertId,
+        id: resultado[0].id,
         nombre: nombre.trim(),
         correo: correoLimpio,
         rol: 'visitante'
@@ -72,8 +72,8 @@ const login = async (req, res, next) => {
     const correoLimpio = String(correo).trim().toLowerCase();
 
     // Buscar usuario por correo
-    const [usuarios] = await db.query(
-      'SELECT id, nombre, correo, contrasena, rol FROM usuarios WHERE correo = ?',
+    const { rows: usuarios } = await db.query(
+      'SELECT id, nombre, correo, contrasena, rol FROM usuarios WHERE correo = $1',
       [correoLimpio]
     );
 
@@ -123,8 +123,8 @@ const login = async (req, res, next) => {
 // GET /api/auth/perfil - Retorna el perfil del usuario autenticado
 const perfil = async (req, res, next) => {
   try {
-    const [usuarios] = await db.query(
-      'SELECT id, nombre, correo, rol, creado_en FROM usuarios WHERE id = ?',
+    const { rows: usuarios } = await db.query(
+      'SELECT id, nombre, correo, rol, creado_en FROM usuarios WHERE id = $1',
       [req.usuario.id]
     );
     if (usuarios.length === 0) {

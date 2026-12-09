@@ -1,10 +1,7 @@
 -- ========================================================
 -- Gestor de Reservas de Turismo: Sarwiri Tours
--- Entrega N° 2 y N° 3 – Desarrollo Full Stack (MySQL)
+-- Entrega N° 2 y N° 3 – Desarrollo Full Stack (PostgreSQL)
 -- ========================================================
-
-CREATE DATABASE IF NOT EXISTS sarwiri_tours CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE sarwiri_tours;
 
 -- --------------------------------------------------------
 -- Limpieza ordenada por llaves foráneas
@@ -20,11 +17,11 @@ DROP TABLE IF EXISTS usuarios;
 -- Tabla: usuarios
 -- --------------------------------------------------------
 CREATE TABLE usuarios (
-  id INT AUTO_INCREMENT PRIMARY KEY,
+  id SERIAL PRIMARY KEY,
   nombre VARCHAR(100) NOT NULL,
   correo VARCHAR(100) NOT NULL UNIQUE,
   contrasena VARCHAR(255) NOT NULL,
-  rol ENUM('visitante', 'admin') DEFAULT 'visitante',
+  rol VARCHAR(20) DEFAULT 'visitante' CHECK (rol IN ('visitante', 'admin')),
   creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -32,7 +29,7 @@ CREATE TABLE usuarios (
 -- Tabla: guias
 -- --------------------------------------------------------
 CREATE TABLE guias (
-  id INT AUTO_INCREMENT PRIMARY KEY,
+  id SERIAL PRIMARY KEY,
   nombre VARCHAR(120) NOT NULL,
   titulo VARCHAR(150) NOT NULL,
   foto VARCHAR(255) NOT NULL,
@@ -47,7 +44,7 @@ CREATE TABLE guias (
 -- Tabla: tours
 -- --------------------------------------------------------
 CREATE TABLE tours (
-  id INT AUTO_INCREMENT PRIMARY KEY,
+  id SERIAL PRIMARY KEY,
   nombre VARCHAR(150) NOT NULL,
   categoria VARCHAR(50) NOT NULL,
   duracion VARCHAR(50) NOT NULL,
@@ -70,7 +67,7 @@ CREATE TABLE tours (
 -- Tabla: reservas
 -- --------------------------------------------------------
 CREATE TABLE reservas (
-  id INT AUTO_INCREMENT PRIMARY KEY,
+  id SERIAL PRIMARY KEY,
   usuario_id INT NOT NULL,
   tour_id INT NOT NULL,
   fecha DATE NOT NULL,
@@ -80,7 +77,7 @@ CREATE TABLE reservas (
   nombre_contacto VARCHAR(100) NOT NULL,
   correo_contacto VARCHAR(100) NOT NULL,
   telefono_contacto VARCHAR(20),
-  estado ENUM('pendiente','confirmada','cancelada') DEFAULT 'pendiente',
+  estado VARCHAR(20) DEFAULT 'pendiente' CHECK (estado IN ('pendiente', 'confirmada', 'cancelada')),
   creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE,
   FOREIGN KEY (tour_id) REFERENCES tours(id) ON DELETE CASCADE
@@ -90,12 +87,12 @@ CREATE TABLE reservas (
 -- Tabla: resenas (para tours y guías)
 -- --------------------------------------------------------
 CREATE TABLE resenas (
-  id INT AUTO_INCREMENT PRIMARY KEY,
+  id SERIAL PRIMARY KEY,
   tour_id INT NULL,
   guia_id INT NULL,
   usuario_id INT NULL,
   autor_nombre VARCHAR(100) NOT NULL,
-  calificacion TINYINT NOT NULL,
+  calificacion SMALLINT NOT NULL,
   comentario TEXT NOT NULL,
   creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (tour_id) REFERENCES tours(id) ON DELETE CASCADE,
@@ -107,11 +104,11 @@ CREATE TABLE resenas (
 -- Tabla: favoritos
 -- --------------------------------------------------------
 CREATE TABLE favoritos (
-  id INT AUTO_INCREMENT PRIMARY KEY,
+  id SERIAL PRIMARY KEY,
   usuario_id INT NOT NULL,
   tour_id INT NOT NULL,
   creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  UNIQUE KEY unique_favorito (usuario_id, tour_id),
+  CONSTRAINT unique_favorito UNIQUE (usuario_id, tour_id),
   FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE,
   FOREIGN KEY (tour_id) REFERENCES tours(id) ON DELETE CASCADE
 );
@@ -294,3 +291,11 @@ INSERT INTO resenas (tour_id, guia_id, usuario_id, autor_nombre, calificacion, c
 INSERT INTO favoritos (usuario_id, tour_id) VALUES
 (2, 1),
 (2, 3);
+
+-- 7. Sincronizar secuencias SERIAL tras inserciones con IDs explícitos
+SELECT setval(pg_get_serial_sequence('usuarios', 'id'), COALESCE((SELECT MAX(id) FROM usuarios), 1));
+SELECT setval(pg_get_serial_sequence('guias', 'id'), COALESCE((SELECT MAX(id) FROM guias), 1));
+SELECT setval(pg_get_serial_sequence('tours', 'id'), COALESCE((SELECT MAX(id) FROM tours), 1));
+SELECT setval(pg_get_serial_sequence('reservas', 'id'), COALESCE((SELECT MAX(id) FROM reservas), 1));
+SELECT setval(pg_get_serial_sequence('resenas', 'id'), COALESCE((SELECT MAX(id) FROM resenas), 1));
+SELECT setval(pg_get_serial_sequence('favoritos', 'id'), COALESCE((SELECT MAX(id) FROM favoritos), 1));

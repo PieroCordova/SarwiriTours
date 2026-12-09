@@ -7,7 +7,7 @@ const listarFavoritos = async (req, res, next) => {
   try {
     const usuarioId = req.usuario.id;
 
-    const [rows] = await db.query(
+    const { rows } = await db.query(
       `SELECT t.*,
               g.nombre AS guia_nombre,
               COALESCE(ROUND(AVG(r.calificacion), 1), 0) AS calificacion_promedio,
@@ -17,8 +17,8 @@ const listarFavoritos = async (req, res, next) => {
        JOIN tours t ON f.tour_id = t.id
        LEFT JOIN guias g ON t.guia_id = g.id
        LEFT JOIN resenas r ON r.tour_id = t.id
-       WHERE f.usuario_id = ?
-       GROUP BY t.id, f.creado_en
+       WHERE f.usuario_id = $1
+       GROUP BY t.id, g.id, f.creado_en
        ORDER BY f.creado_en DESC`,
       [usuarioId]
     );
@@ -39,13 +39,13 @@ const agregarFavorito = async (req, res, next) => {
       return res.status(400).json({ error: 'Debe indicar tourId' });
     }
 
-    const [tours] = await db.query('SELECT id FROM tours WHERE id = ?', [tourId]);
+    const { rows: tours } = await db.query('SELECT id FROM tours WHERE id = $1', [tourId]);
     if (tours.length === 0) {
       return res.status(404).json({ error: 'Tour no encontrado' });
     }
 
     await db.query(
-      'INSERT IGNORE INTO favoritos (usuario_id, tour_id) VALUES (?, ?)',
+      'INSERT INTO favoritos (usuario_id, tour_id) VALUES ($1, $2) ON CONFLICT (usuario_id, tour_id) DO NOTHING',
       [usuarioId, tourId]
     );
 
@@ -65,7 +65,7 @@ const eliminarFavorito = async (req, res, next) => {
     const { tourId } = req.params;
 
     await db.query(
-      'DELETE FROM favoritos WHERE usuario_id = ? AND tour_id = ?',
+      'DELETE FROM favoritos WHERE usuario_id = $1 AND tour_id = $2',
       [usuarioId, tourId]
     );
 

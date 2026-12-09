@@ -6,7 +6,29 @@ const fs = require('fs');
 const db = require('./config/db');
 
 const app = express();
-app.use(cors());
+
+const origenesPermitidos = [
+  'http://localhost:5173',
+  'http://localhost:3000',
+  'http://127.0.0.1:5173',
+  ...(process.env.FRONTEND_URL
+    ? process.env.FRONTEND_URL.split(',').map((u) => u.trim().replace(/\/+$/, ''))
+    : [])
+];
+
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin) return callback(null, true);
+      const origenLimpio = origin.replace(/\/+$/, '');
+      if (origenesPermitidos.includes(origenLimpio)) {
+        return callback(null, true);
+      }
+      return callback(new Error('Origen no permitido por CORS'));
+    },
+    credentials: true
+  })
+);
 app.use(express.json());
 
 // Servir imágenes locales desde /img

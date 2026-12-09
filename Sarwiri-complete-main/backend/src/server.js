@@ -13,4 +13,8 @@ async function iniciarServidor() {
   });
 }
 
-iniciarServidor();
+if (!process.env.VERCEL && process.env.NODE_ENV !== 'production') {
+  iniciarServidor();
+}
+
+module.exports = app;

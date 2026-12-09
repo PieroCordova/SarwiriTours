@@ -22,18 +22,18 @@ const listarTours = async (req, res, next) => {
     const params = [];
 
     if (personas && !isNaN(personas)) {
-      query += ' AND t.max_personas >= ?';
       params.push(Number(personas));
+      query += ` AND t.max_personas >= $${params.length}`;
     }
 
     if (categoria && categoria.trim() !== '') {
-      query += ' AND LOWER(t.categoria) = ?';
       params.push(categoria.trim().toLowerCase());
+      query += ` AND LOWER(t.categoria) = $${params.length}`;
     }
 
-    query += ' GROUP BY t.id ORDER BY t.id ASC';
+    query += ' GROUP BY t.id, g.id ORDER BY t.id ASC';
 
-    const [rows] = await db.query(query, params);
+    const { rows } = await db.query(query, params);
     let tours = rows.map(formatearTour);
 
     // Filtro en memoria insensible a tildes y mayúsculas
@@ -58,7 +58,7 @@ const obtenerTourPorId = async (req, res, next) => {
   try {
     const { id } = req.params;
 
-    const [rows] = await db.query(`${BASE_TOUR_SELECT} WHERE t.id = ? GROUP BY t.id`, [id]);
+    const { rows } = await db.query(`${BASE_TOUR_SELECT} WHERE t.id = $1 GROUP BY t.id, g.id`, [id]);
 
     if (rows.length === 0) {
       return res.status(404).json({ error: 'Tour no encontrado' });
@@ -68,13 +68,13 @@ const obtenerTourPorId = async (req, res, next) => {
 
     let guia = null;
     if (tour.guia_id) {
-      const [guiasRows] = await db.query(
+      const { rows: guiasRows } = await db.query(
         `SELECT g.*,
                 COALESCE(ROUND(AVG(r.calificacion), 1), 5.0) AS calificacion_promedio,
                 COUNT(r.id) AS total_resenas
          FROM guias g
          LEFT JOIN resenas r ON r.guia_id = g.id
-         WHERE g.id = ?
+         WHERE g.id = $1
          GROUP BY g.id`,
         [tour.guia_id]
       );
@@ -95,10 +95,10 @@ const obtenerTourPorId = async (req, res, next) => {
       }
     }
 
-    const [resenas] = await db.query(
+    const { rows: resenas } = await db.query(
       `SELECT id, tour_id, guia_id, usuario_id, autor_nombre, calificacion, comentario, creado_en
        FROM resenas
-       WHERE tour_id = ?
+       WHERE tour_id = $1
        ORDER BY creado_en DESC`,
       [id]
     );
@@ -123,15 +123,15 @@ const obtenerDisponibilidad = async (req, res, next) => {
       return res.status(400).json({ error: 'Debe especificar el parámetro fecha (ej: ?fecha=2026-11-20)' });
     }
 
-    const [tours] = await db.query('SELECT * FROM tours WHERE id = ?', [id]);
+    const { rows: tours } = await db.query('SELECT * FROM tours WHERE id = $1', [id]);
     if (tours.length === 0) {
       return res.status(404).json({ error: 'Tour no encontrado' });
     }
 
     const tour = tours[0];
 
-    const [resultadoReservas] = await db.query(
-      "SELECT COALESCE(SUM(personas), 0) AS total_reservadas FROM reservas WHERE tour_id = ? AND fecha = ? AND estado != 'cancelada'",
+    const { rows: resultadoReservas } = await db.query(
+      "SELECT COALESCE(SUM(personas), 0) AS total_reservadas FROM reservas WHERE tour_id = $1 AND fecha = $2 AND estado != 'cancelada'",
       [id, fecha]
     );
 
@@ -187,10 +187,10 @@ const crearTour = async (req, res, next) => {
 
     const imagenDefecto = (imagen || 'img/default-tour.jpg').trim();
 
-    const [resultado] = await db.query(
+    const { rows: resultado } = await db.query(
       `INSERT INTO tours
        (nombre, categoria, duracion, precio, max_personas, imagen, galeria, horarios, ubicacion, incluye, no_incluye, recomendaciones, que_llevar, guia_id, descripcion)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15) RETURNING id`,
       [
         nombre.trim(),
         categoria.trim(),
@@ -210,7 +210,7 @@ const crearTour = async (req, res, next) => {
       ]
     );
 
-    const [nuevoTour] = await db.query('SELECT * FROM tours WHERE id = ?', [resultado.insertId]);
+    const { rows: nuevoTour } = await db.query('SELECT * FROM tours WHERE id = $1', [resultado[0].id]);
 
     return res.status(201).json({
       mensaje: 'Tour creado exitosamente',
@@ -244,7 +244,7 @@ const actualizarTour = async (req, res, next) => {
       descripcion
     } = req.body;
 
-    const [toursExistentes] = await db.query('SELECT * FROM tours WHERE id = ?', [id]);
+    const { rows: toursExistentes } = await db.query('SELECT * FROM tours WHERE id = $1', [id]);
     if (toursExistentes.length === 0) {
       return res.status(404).json({ error: 'Tour no encontrado' });
     }
@@ -269,10 +269,10 @@ const actualizarTour = async (req, res, next) => {
 
     await db.query(
       `UPDATE tours SET
-       nombre = ?, categoria = ?, duracion = ?, precio = ?, max_personas = ?, imagen = ?,
-       galeria = ?, horarios = ?, ubicacion = ?, incluye = ?, no_incluye = ?,
-       recomendaciones = ?, que_llevar = ?, guia_id = ?, descripcion = ?
-       WHERE id = ?`,
+       nombre = $1, categoria = $2, duracion = $3, precio = $4, max_personas = $5, imagen = $6,
+       galeria = $7, horarios = $8, ubicacion = $9, incluye = $10, no_incluye = $11,
+       recomendaciones = $12, que_llevar = $13, guia_id = $14, descripcion = $15
+       WHERE id = $16`,
       [
         nuevoNombre, nuevaCategoria, nuevaDuracion, nuevoPrecio, nuevaCapacidad, nuevaImagen,
         nuevaGaleria, nuevosHorarios, nuevaUbicacion, nuevoIncluye, nuevoNoIncluye,
@@ -280,7 +280,7 @@ const actualizarTour = async (req, res, next) => {
       ]
     );
 
-    const [tourModificado] = await db.query('SELECT * FROM tours WHERE id = ?', [id]);
+    const { rows: tourModificado } = await db.query('SELECT * FROM tours WHERE id = $1', [id]);
 
     return res.status(200).json({
       mensaje: 'Tour modificado exitosamente',
@@ -296,12 +296,12 @@ const eliminarTour = async (req, res, next) => {
   try {
     const { id } = req.params;
 
-    const [toursExistentes] = await db.query('SELECT * FROM tours WHERE id = ?', [id]);
+    const { rows: toursExistentes } = await db.query('SELECT * FROM tours WHERE id = $1', [id]);
     if (toursExistentes.length === 0) {
       return res.status(404).json({ error: 'Tour no encontrado' });
     }
 
-    await db.query('DELETE FROM tours WHERE id = ?', [id]);
+    await db.query('DELETE FROM tours WHERE id = $1', [id]);
 
     return res.status(200).json({
       mensaje: 'Tour eliminado correctamente'

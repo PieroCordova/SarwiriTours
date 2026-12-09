@@ -6,15 +6,15 @@ const listarResenasTour = async (req, res, next) => {
   try {
     const { id } = req.params;
 
-    const [tours] = await db.query('SELECT id FROM tours WHERE id = ?', [id]);
+    const { rows: tours } = await db.query('SELECT id FROM tours WHERE id = $1', [id]);
     if (tours.length === 0) {
       return res.status(404).json({ error: 'Tour no encontrado' });
     }
 
-    const [resenas] = await db.query(
+    const { rows: resenas } = await db.query(
       `SELECT id, tour_id, guia_id, usuario_id, autor_nombre, calificacion, comentario, creado_en
        FROM resenas
-       WHERE tour_id = ?
+       WHERE tour_id = $1
        ORDER BY creado_en DESC`,
       [id]
     );
@@ -52,20 +52,20 @@ const crearResenaTour = async (req, res, next) => {
       return res.status(400).json({ error: 'El comentario debe tener al menos 5 caracteres' });
     }
 
-    const [tours] = await db.query('SELECT id, guia_id FROM tours WHERE id = ?', [id]);
+    const { rows: tours } = await db.query('SELECT id, guia_id FROM tours WHERE id = $1', [id]);
     if (tours.length === 0) {
       return res.status(404).json({ error: 'Tour no encontrado' });
     }
 
     const guiaId = tours[0].guia_id || null;
 
-    const [resultado] = await db.query(
+    const { rows: resultado } = await db.query(
       `INSERT INTO resenas (tour_id, guia_id, usuario_id, autor_nombre, calificacion, comentario)
-       VALUES (?, ?, ?, ?, ?, ?)`,
+       VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
       [id, guiaId, usuarioId, autorNombre, Math.round(nota), String(comentario).trim()]
     );
 
-    const [creada] = await db.query('SELECT * FROM resenas WHERE id = ?', [resultado.insertId]);
+    const { rows: creada } = await db.query('SELECT * FROM resenas WHERE id = $1', [resultado[0].id]);
 
     return res.status(201).json({
       mensaje: 'Reseña publicada con éxito',
@@ -93,18 +93,18 @@ const crearResenaGuia = async (req, res, next) => {
       return res.status(400).json({ error: 'El comentario debe tener al menos 5 caracteres' });
     }
 
-    const [guias] = await db.query('SELECT id FROM guias WHERE id = ?', [id]);
+    const { rows: guias } = await db.query('SELECT id FROM guias WHERE id = $1', [id]);
     if (guias.length === 0) {
       return res.status(404).json({ error: 'Guía turístico no encontrado' });
     }
 
-    const [resultado] = await db.query(
+    const { rows: resultado } = await db.query(
       `INSERT INTO resenas (tour_id, guia_id, usuario_id, autor_nombre, calificacion, comentario)
-       VALUES (NULL, ?, ?, ?, ?, ?)`,
+       VALUES (NULL, $1, $2, $3, $4, $5) RETURNING id`,
       [id, usuarioId, autorNombre, Math.round(nota), String(comentario).trim()]
     );
 
-    const [creada] = await db.query('SELECT * FROM resenas WHERE id = ?', [resultado.insertId]);
+    const { rows: creada } = await db.query('SELECT * FROM resenas WHERE id = $1', [resultado[0].id]);
 
     return res.status(201).json({
       mensaje: 'Calificación del guía registrada con éxito',
